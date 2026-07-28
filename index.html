@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mathematics Club - KenKen Challenge</title>
+    <style>
+        :root {
+            --mc-blue: #1853A4;          /* Your custom brand blue */
+            --mc-blue-hover: #124080;    /* Darker blue for hover states */
+            --bg-light: #f4f6f9;         /* Clean, soft light gray background */
+            --card-bg: #ffffff;          /* Crisp white for cards */
+            --card-border: #e1e4e8;      /* Subtle border for separation */
+            --text-main: #2d3748;        /* Dark charcoal for high readability */
+            --text-muted: #718096;       /* Medium gray for secondary text */
+            --grid-bg: #ffffff;          /* Pure white puzzle background */
+            --cage-border: #1853A4;      /* Bold brand blue for cage borders */
+            --cell-border: #cbd5e0;      /* Light gray inner grid lines */
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-main);
+            margin: 0;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        /* Google Drive Image Integration */
+        .logo-placeholder {
+            width: 110px;
+            height: 110px;
+            /* PASTE YOUR DIRECT GOOGLE DRIVE LINK BELOW */
+            background-image: url('https://lh3.googleusercontent.com/d/1FU9PqrCtmU39hk-G0iU8OCrJ23JZ3zMF');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-color: #f0f4f8;
+            border-radius: 50%;
+            margin: 0 auto 15px auto;
+            border: 3px solid var(--mc-blue);
+            box-shadow: 0 4px 12px rgba(24, 83, 164, 0.15);
+        }
+
+        h1 {
+            color: var(--text-main);
+            margin: 0 0 5px 0;
+            font-size: 28px;
+            letter-spacing: 0.5px;
+        }
+
+        h3 {
+            color: var(--text-muted);
+            margin: 0 0 15px 0;
+            font-weight: 400;
+        }
+
+        .timer {
+            font-family: monospace;
+            font-size: 22px;
+            font-weight: bold;
+            color: #d32f2f;
+            background: #fff5f5;
+            padding: 6px 18px;
+            border-radius: 20px;
+            display: inline-block;
+            border: 1px solid #feb2b2;
+            box-shadow: 0 2px 6px rgba(211, 47, 47, 0.08);
+        }
+
+        .main-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+            align-items: flex-start;
+            max-width: 1050px;
+            width: 100%;
+        }
+
+        .game-card, .leaderboard-card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+        }
+
+        .game-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-top: 4px solid var(--mc-blue);
+            min-width: 380px;
+        }
+
+        /* Start Screen Styling */
+        .start-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 15px;
+            text-align: center;
+        }
+
+        .start-screen h2 {
+            color: var(--mc-blue);
+            margin: 0 0 10px 0;
+            font-size: 22px;
+        }
+
+        .start-screen p {
+            color: var(--text-muted);
+            font-size: 15px;
+            line-height: 1.6;
+            max-width: 300px;
+            margin: 0 0 25px 0;
+        }
+
+        /* KenKen Grid Styles */
+        .kenken-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 60px);
+            grid-template-rows: repeat(6, 60px);
+            border: 3px solid var(--cage-border);
+            background-color: var(--grid-bg);
+            margin-bottom: 25px;
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(24, 83, 164, 0.1);
+        }
+
+        /* Anti-Cheat Pause Overlay (Exact dimensions of grid) */
+        .pause-overlay {
+            width: 360px;
+            height: 360px;
+            border: 3px dashed var(--cage-border);
+            background-color: #f8fafc;
+            margin-bottom: 25px;
+            border-radius: 4px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(24, 83, 164, 0.05);
+        }
+
+        .cell {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            border: 1px dashed var(--cell-border);
+        }
+
+        .cage-top { border-top: 3px solid var(--cage-border); }
+        .cage-bottom { border-bottom: 3px solid var(--cage-border); }
+        .cage-left { border-left: 3px solid var(--cage-border); }
+        .cage-right { border-right: 3px solid var(--cage-border); }
+
+        .cell input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--text-main);
+            outline: none;
+            background: transparent;
+            transition: background-color 0.15s;
+        }
+
+        .cell input:focus {
+            background-color: rgba(24, 83, 164, 0.1);
+        }
+
+        .cell input::-webkit-outer-spin-button,
+        .cell input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .cell input[type=number] { -moz-appearance: textfield; }
+
+        .cage-label {
+            position: absolute;
+            top: 3px;
+            left: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--mc-blue);
+            pointer-events: none;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 20px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: var(--mc-blue);
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(24, 83, 164, 0.25);
+        }
+
+        .btn-primary:hover {
+            background: var(--mc-blue-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(24, 83, 164, 0.35);
+        }
+
+        .btn-secondary {
+            background-color: #edf2f7;
+            color: var(--text-main);
+            border: 1px solid #cbd5e0;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e2e8f0;
+            color: #1a202c;
+            border-color: #a0aec0;
+        }
+
+        button:disabled {
+            background: #e2e8f0;
+            color: #a0aec0;
+            border-color: #cbd5e0;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .message {
+            margin-top: 18px;
+            font-weight: 600;
+            min-height: 24px;
+            text-align: center;
+            font-size: 15px;
+        }
+
+        .error { color: #e53e3e; }
+        .success { color: #2e8540; }
+        .info { color: var(--mc-blue); }
+
+        /* Participant Form Section */
+        #participantFormSection {
+            display: none;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--card-border);
+            width: 100%;
+            text-align: center;
+        }
+
+        .form-group { margin-bottom: 15px; text-align: left; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 15px;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e0;
+            color: var(--text-main);
+            border-radius: 6px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus { border-color: var(--mc-blue); }
+
+        /* Leaderboard */
+        .leaderboard-card {
+            min-width: 320px;
+            max-width: 420px;
+            flex-grow: 1;
+            border-top: 4px solid #a0aec0;
+        }
+
+        .leaderboard-card h2 {
+            color: var(--text-main);
+            margin-top: 0;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 12px;
+            text-align: center;
+            font-size: 20px;
+            letter-spacing: 0.5px;
+        }
+
+        /* Scrollable Leaderboard Implementation */
+        .leaderboard-list { 
+            list-style: none; 
+            padding: 0; 
+            margin: 0; 
+            max-height: 480px;      /* Keeps card height symmetrical with puzzle */
+            overflow-y: auto;       /* Adds smooth vertical scrollbar after ~10 entries */
+            padding-right: 6px;
+        }
+        
+        .leaderboard-list li {
+            padding: 12px 4px;
+            border-bottom: 1px solid #edf2f7;
+            display: grid;
+            grid-template-columns: 35px 1fr auto;
+            gap: 10px;
+            align-items: center;
+            font-weight: 500;
+            color: #4a5568;
+        }
+
+        .leaderboard-list li .time-badge {
+            font-family: monospace;
+            background: #edf2f7;
+            border: 1px solid #e2e8f0;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: bold;
+            color: var(--mc-blue);
+        }
+
+        /* Rank Colors */
+        .leaderboard-list li:nth-child(1) { font-weight: bold; color: #d69e00; } /* Gold */
+        .leaderboard-list li:nth-child(2) { font-weight: bold; color: #718096; } /* Silver */
+        .leaderboard-list li:nth-child(3) { font-weight: bold; color: #a0522d; } /* Bronze */
+
+        @media (max-width: 650px) {
+            .kenken-grid { grid-template-columns: repeat(6, 48px); grid-template-rows: repeat(6, 48px); }
+            .pause-overlay { width: 288px; height: 288px; } /* Matches 6 * 48px grid size on mobile */
+            .cell { width: 48px; height: 48px; }
+            .cell input { font-size: 20px; }
+            .game-card, .leaderboard-card { min-width: 100%; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="logo-placeholder" id="logoContainer"></div>
+        <h1>Mathematics Club</h1>
+        <h3>KenKen Challenge</h3>
+        <div class="timer" id="timerDisplay">00:00</div>
+    </div>
+
+    <div class="main-container">
+        <div class="game-card">
+            
+            <!-- START SCREEN -->
+            <div id="startScreen" class="start-screen">
+                <h2>Ready to Test Your Logic?</h2>
+                <p>Fill the 6x6 grid so every row and column contains digits 1 through 6 without repeating.</p>
+                <button class="btn-primary" id="startBtn" style="font-size: 18px; padding: 14px 32px;">Start Challenge</button>
+            </div>
+
+            <!-- GAME PLAY AREA (Hidden Until Start Tapped) -->
+            <div id="gamePlayArea" style="display: none; flex-direction: column; align-items: center; width: 100%;">
+                
+                <!-- ACTIVE PUZZLE GRID -->
+                <div class="kenken-grid" id="grid">
+                    <div class="cell cage-top cage-left cage-bottom"><span class="cage-label">2÷</span><input type="number" inputmode="numeric" min="1" max="6" data-index="0"></div>
+                    <div class="cell cage-top cage-right cage-bottom"><input type="number" inputmode="numeric" min="1" max="6" data-index="1"></div>
+                    <div class="cell cage-top cage-left cage-bottom"><span class="cage-label">1-</span><input type="number" inputmode="numeric" min="1" max="6" data-index="2"></div>
+                    <div class="cell cage-top cage-right cage-bottom"><input type="number" inputmode="numeric" min="1" max="6" data-index="3"></div>
+                    <div class="cell cage-top cage-left cage-right"><span class="cage-label">5+</span><input type="number" inputmode="numeric" min="1" max="6" data-index="4"></div>
+                    <div class="cell cage-top cage-left cage-right"><span class="cage-label">30×</span><input type="number" inputmode="numeric" min="1" max="6" data-index="5"></div>
+
+                    <div class="cell cage-top cage-left cage-bottom"><span class="cage-label">1-</span><input type="number" inputmode="numeric" min="1" max="6" data-index="6"></div>
+                    <div class="cell cage-top cage-right cage-bottom"><input type="number" inputmode="numeric" min="1" max="6" data-index="7"></div>
+                    <div class="cell cage-top cage-left cage-bottom"><span class="cage-label">3÷</span><input type="number" inputmode="numeric" min="1" max="6" data-index="8"></div>
+                    <div class="cell cage-top cage-right cage-bottom"><input type="number" inputmode="numeric" min="1" max="6" data-index="9"></div>
+                    <div class="cell cage-left cage-bottom cage-right"><input type="number" inputmode="numeric" min="1" max="6" data-index="10"></div>
+                    <div class="cell cage-left cage-right"><input type="number" inputmode="numeric" min="1" max="6" data-index="11"></div>
+
+                    <div class="cell cage-top cage-left cage-right"><span class="cage-label">3-</span><input type="number" inputmode="numeric" min="1" max="6" data-index="12"></div>
+                    <div class="cell cage-top cage-left cage-bottom"><span class="cage-label">45×</span><input type="number" inputmode="numeric" min="1" max="6" data-index="13"></div>
+                    <div class="cell cage-top cage-right"><input type="number" inputmode="numeric" min="1" max="6" data-index="14"></div>
+                    <div class="cell cage-top cage-left cage-bottom"><span class="cage-label">5-</span><input type="number" inputmode="numeric" min="1" max="6" data-index="15"></div>
+                    <div class="cell cage-top cage-right cage-bottom"><input type="number" inputmode="numeric" min="1" max="6" data-index="16"></div>
+                    <div class="cell cage-bottom cage-left cage-right"><input type="number" inputmode="numeric" min="1" max="6" data-index="17"></div>
+
+                    <div class="cell cage-bottom cage-left cage-right"><input type="number" inputmode="numeric" min="1" max="6" data-index="18"></div>
+                    <div class="cell cage-top cage-left cage-right"><span class="cage-label">360×</span><input type="number" inputmode="numeric" min="1" max="6" data-index="19"></div>
+                    <div class="cell cage-left cage-right cage-bottom"><input type="number" inputmode="numeric" min="1" max="6" data-index="20"></div>
+                    <div class="cell cage-top cage-left cage-bottom"><span class="cage-label">120×</span><input type="number" inputmode="numeric" min="1" max="6" data-index="21"></div>
+                    <div class="cell cage-top cage-bottom"><input type="number" inputmode="numeric" min="1" max="6" data-index="22"></div>
+                    <div class="cell cage-top cage-right"><input type="number" inputmode="numeric" min="1" max="6" data-index="23"></div>
+
+                    <div class="cell cage-top cage-left cage-bottom"><input type="number" inputmode="numeric" min="1" max="6" data-index="24"></div>
+                    <div class="cell cage-right"><input type="number" inputmode="numeric" min="1" max="6" data-index="25"></div>
+                    <div class="cell cage-top cage-left"><span class="cage-label">8×</span><input type="number" inputmode="numeric" min="1" max="6" data-index="26"></div>
+                    <div class="cell cage-top cage-right cage-bottom"><input type="number" inputmode="numeric" min="1" max="6" data-index="27"></div>
+                    <div class="cell cage-top cage-left cage-right"><span class="cage-label">12+</span><input type="number" inputmode="numeric" min="1" max="6" data-index="28"></div>
+                    <div class="cell cage-left cage-right cage-bottom"><input type="number" inputmode="numeric" min="1" max="6" data-index="29"></div>
+
+                    <div class="cell cage-top cage-left cage-bottom cage-right"><span class="cage-label">5</span><input type="number" inputmode="numeric" min="1" max="6" data-index="30"></div>
+                    <div class="cell cage-left cage-bottom cage-right"><input type="number" inputmode="numeric" min="1" max="6" data-index="31"></div>
+                    <div class="cell cage-left cage-bottom cage-right"><input type="number" inputmode="numeric" min="1" max="6" data-index="32"></div>
+                    <div class="cell cage-top cage-left cage-bottom"><span class="cage-label"></span><input type="number" inputmode="numeric" min="1" max="6" data-index="33"></div>
+                    <div class="cell cage-bottom"><input type="number" inputmode="numeric" min="1" max="6" data-index="34"></div>
+                    <div class="cell cage-top cage-bottom cage-right"><input type="number" inputmode="numeric" min="1" max="6" data-index="35"></div>
+                </div>
+
+                <!-- ANTI-CHEAT PAUSE OVERLAY -->
+                <div id="pauseOverlay" class="pause-overlay">
+                    <h3 style="color: var(--mc-blue); margin: 0 0 10px 0; font-size: 20px;">⏸️ Game Paused</h3>
+                    <p style="color: var(--text-muted); font-size: 14px; margin: 0; max-width: 220px; line-height: 1.5;">Click Resume below when you're ready!</p>
+                </div>
+
+                <div class="controls">
+                    <button class="btn-secondary" id="clearBtn">Clear</button>
+                    <button class="btn-secondary" id="pauseBtn">Pause</button>
+                    <button class="btn-primary" id="submitBtn">Submit Solution</button>
+                </div>
+            </div>
+
+            <div class="message" id="messageDisplay"></div>
+
+            <div id="participantFormSection">
+                <h3 style="color: var(--text-main); margin-top:0;">🎉 Correct Solution!</h3>
+                <p id="timeTakenMsg" style="font-size: 14px; margin-bottom: 15px; font-weight:bold; color:#2e8540;"></p>
+                <form id="detailsForm" onsubmit="return false;">
+                    <div class="form-group">
+                        <label for="playerName">Full Name</label>
+                        <input type="text" id="playerName" required placeholder="Enter your name">
+                    </div>
+                    <div class="form-group">
+                        <label for="playerPhone">Phone Number</label>
+                        <input type="tel" id="playerPhone" required placeholder="Enter your phone number">
+                    </div>
+                    <button type="submit" class="btn-primary" id="submitDetailsBtn" style="width:100%; margin-top:10px;">Record My Score</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="leaderboard-card">
+            <h2>Leaderboard</h2>
+            <ul class="leaderboard-list" id="leaderboardList">
+                <li style="grid-template-columns: 1fr; text-align: center; color: var(--text-muted);">Loading leaderboard...</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIGURATION
+        // ==========================================
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyOL1U8HxTTsEVI9rNnBvg_6iGNnHPWrjNQUw3DmIINnnvRV11VkeSzuvGz5Afu1BoK/exec";
+        // ==========================================
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const inputs = document.querySelectorAll('.cell input');
+            const submitBtn = document.getElementById('submitBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const startBtn = document.getElementById('startBtn');
+            const startScreen = document.getElementById('startScreen');
+            const gamePlayArea = document.getElementById('gamePlayArea');
+            const grid = document.getElementById('grid');
+            const pauseOverlay = document.getElementById('pauseOverlay');
+            const messageDisplay = document.getElementById('messageDisplay');
+            const participantSection = document.getElementById('participantFormSection');
+            const submitDetailsBtn = document.getElementById('submitDetailsBtn');
+            const leaderboardList = document.getElementById('leaderboardList');
+            const timerDisplay = document.getElementById('timerDisplay');
+            const timeTakenMsg = document.getElementById('timeTakenMsg');
+
+            const PERMANENT_LOCK_KEY = "mc_kenken_submitted_once";
+
+            let secondsElapsed = 0;
+            let timerInterval = null;
+            let timerStarted = false;
+            let isPaused = false;
+
+            fetchLeaderboard();
+
+            // CHECK 1: If user ever completed the challenge, show lock screen immediately
+            if (localStorage.getItem(PERMANENT_LOCK_KEY) === 'true') {
+                applyPermanentLock("✅ You have already completed and submitted your score for this challenge!");
+                return;
+            }
+
+            // START BUTTON EVENT
+            startBtn.addEventListener('click', () => {
+                startScreen.style.display = 'none';
+                gamePlayArea.style.display = 'flex';
+                isPaused = false;
+                startTimer();
+                inputs[0].focus();
+            });
+
+            // PAUSE / RESUME TOGGLE EVENT
+            pauseBtn.addEventListener('click', () => {
+                if (!timerStarted && !isPaused) return;
+
+                if (!isPaused) {
+                    // Enter Pause State
+                    isPaused = true;
+                    stopTimer();
+                    grid.style.display = 'none';
+                    pauseOverlay.style.display = 'flex';
+                    
+                    pauseBtn.textContent = 'Resume';
+                    pauseBtn.classList.replace('btn-secondary', 'btn-primary');
+                    clearBtn.disabled = true;
+                    submitBtn.disabled = true;
+                    showMessage("Game paused. Clock stopped.", "info");
+                } else {
+                    // Resume Game State
+                    isPaused = false;
+                    startTimer();
+                    grid.style.display = 'grid';
+                    pauseOverlay.style.display = 'none';
+                    
+                    pauseBtn.textContent = 'Pause';
+                    pauseBtn.classList.replace('btn-primary', 'btn-secondary');
+                    clearBtn.disabled = false;
+                    submitBtn.disabled = false;
+                    showMessage("", "");
+                    inputs[0].focus();
+                }
+            });
+
+            inputs.forEach((input, idx) => {
+                input.addEventListener('input', (e) => {
+                    let val = parseInt(e.target.value);
+                    if (val < 1 || val > 6 || isNaN(val)) {
+                        e.target.value = '';
+                    } else if (idx < inputs.length - 1) {
+                        inputs[idx + 1].focus();
+                    }
+                });
+            });
+
+            function startTimer() {
+                if (timerInterval) clearInterval(timerInterval);
+                timerStarted = true;
+                timerInterval = setInterval(() => {
+                    secondsElapsed++;
+                    updateTimerDisplay();
+                }, 1000);
+            }
+
+            function stopTimer() {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+
+            function resetTimer() {
+                stopTimer();
+                timerStarted = false;
+                secondsElapsed = 0;
+                updateTimerDisplay();
+            }
+
+            function updateTimerDisplay() {
+                let m = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
+                let s = (secondsElapsed % 60).toString().padStart(2, '0');
+                timerDisplay.textContent = `${m}:${s}`;
+            }
+
+            submitBtn.addEventListener('click', async () => {
+                const answers = Array.from(inputs).map(input => parseInt(input.value) || 0);
+                
+                if (answers.includes(0)) {
+                    showMessage("Please fill in all puzzle cells before submitting.", "error");
+                    return;
+                }
+
+                setLoadingState(true, "Verifying solution...");
+
+                try {
+                    const response = await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'validatePuzzle',
+                            answers: answers
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.isCorrect) {
+                        stopTimer();
+                        let m = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
+                        let s = (secondsElapsed % 60).toString().padStart(2, '0');
+                        
+                        showMessage("Correct! Please submit your details below to finalize.", "success");
+                        timeTakenMsg.textContent = `⏱ Time Taken: ${m}:${s}`;
+                        participantSection.style.display = "block";
+                        inputs.forEach(input => input.disabled = true);
+                        submitBtn.disabled = true;
+                        pauseBtn.disabled = true;
+                    } else {
+                        showMessage("Incorrect solution. Keep trying!", "error");
+                    }
+                } catch (error) {
+                    showMessage("Error connecting to server. Please try again later.", "error");
+                } finally {
+                    setLoadingState(false);
+                }
+            });
+
+            // CLEAR / RESET BUTTON: Clears answers without stopping the timer
+            clearBtn.addEventListener('click', () => {
+                inputs.forEach(input => {
+                    input.value = "";
+                    input.disabled = false;
+                });
+                
+                showMessage("", "");
+                participantSection.style.display = "none";
+                submitBtn.disabled = false;
+                
+                document.getElementById('playerName').value = "";
+                document.getElementById('playerPhone').value = "";
+                inputs[0].focus();
+            });
+
+            submitDetailsBtn.addEventListener('click', async () => {
+                const name = document.getElementById('playerName').value.trim();
+                const phone = document.getElementById('playerPhone').value.trim();
+
+                if (!name || !phone) {
+                    showMessage("Please provide both your Name and Phone Number.", "error");
+                    return;
+                }
+
+                submitDetailsBtn.disabled = true;
+                submitDetailsBtn.textContent = "Recording...";
+
+                try {
+                    const response = await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'recordWinner',
+                            name: name,
+                            phone: phone,
+                            time: secondsElapsed
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        localStorage.setItem(PERMANENT_LOCK_KEY, 'true');
+                        applyPermanentLock("🎉 Score recorded! You have successfully completed this puzzle.");
+                        fetchLeaderboard();
+                    } else {
+                        showMessage("Failed to record details: " + (result.message || "Unknown error"), "error");
+                        submitDetailsBtn.disabled = false;
+                        submitDetailsBtn.textContent = "Record My Score";
+                    }
+                } catch (error) {
+                    showMessage("Network error while recording details. Please try again.", "error");
+                    submitDetailsBtn.disabled = false;
+                    submitDetailsBtn.textContent = "Record My Score";
+                }
+            });
+
+            async function fetchLeaderboard() {
+                try {
+                    const response = await fetch(`${APPS_SCRIPT_URL}?action=getLeaderboard`);
+                    const data = await response.json();
+
+                    leaderboardList.innerHTML = "";
+
+                    if (!data.leaderboard || data.leaderboard.length === 0) {
+                        leaderboardList.innerHTML = "<li style='grid-template-columns: 1fr; text-align: center; color: var(--text-muted);'>No solvers yet. Be the first!</li>";
+                        return;
+                    }
+
+                    data.leaderboard.forEach((entry, idx) => {
+                        const li = document.createElement('li');
+                        
+                        let m = Math.floor(entry.time / 60).toString().padStart(2, '0');
+                        let s = (entry.time % 60).toString().padStart(2, '0');
+
+                        li.innerHTML = `
+                            <span>#${idx + 1}</span>
+                            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${entry.name}</span>
+                            <span class="time-badge">${m}:${s}</span>
+                        `;
+                        leaderboardList.appendChild(li);
+                    });
+                } catch (error) {
+                    leaderboardList.innerHTML = "<li style='grid-template-columns: 1fr; text-align: center; color: #e53e3e;'>Failed to load leaderboard.</li>";
+                }
+            }
+
+            function applyPermanentLock(messageText) {
+                if (startScreen) startScreen.style.display = 'none';
+                if (gamePlayArea) gamePlayArea.style.display = 'flex';
+                
+                inputs.forEach(input => input.disabled = true);
+                submitBtn.disabled = true;
+                clearBtn.disabled = true;
+                if (pauseBtn) pauseBtn.disabled = true;
+                
+                participantSection.style.display = "none";
+                stopTimer();
+                showMessage(messageText, "info");
+            }
+
+            function showMessage(text, type) {
+                messageDisplay.textContent = text;
+                messageDisplay.className = `message ${type}`;
+            }
+
+            function setLoadingState(isLoading, text = "") {
+                if (isLoading) {
+                    submitBtn.disabled = true;
+                    clearBtn.disabled = true;
+                    if (pauseBtn) pauseBtn.disabled = true;
+                    showMessage(text, "info");
+                } else {
+                    submitBtn.disabled = false;
+                    clearBtn.disabled = false;
+                    if (pauseBtn) pauseBtn.disabled = false;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
